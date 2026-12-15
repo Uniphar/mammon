@@ -178,8 +178,11 @@ jobs:
           sudo mv ./diagrid /usr/local/bin
           Import-Module .\devops-azure\src\Uniphar.DevOps.psd1 -ErrorAction Stop -Force
           $longRegionName=Resolve-UniRegionName -RegionShortCode ${{ inputs.regionCode }}
+          $projectName = "${{ inputs.namespace }}-${{ inputs.regionCode }}-${{ inputs.environment }}"
           Initialize-UniAKSDiagridCatalystProject -Environment ${{ inputs.environment }} -Region $longRegionName -WorkloadName ${{ inputs.namespace }} -EnableManagedWorkflow
-          diagrid apply -f ./devops/catalyst/ --project ${{ inputs.namespace }}-${{ inputs.regionCode }}-${{ inputs.environment }}
+          $projectUid = diagrid project get $projectName --output json | ConvertFrom-Json | Select-Object -ExpandProperty metadata | Select-Object -ExpandProperty uid
+          Initialize-UniDash0Monitoring -Environment ${{ inputs.environment }} -Domain ${{ inputs.namespace }} -K8Namespace prj-$projectUid
+          diagrid apply -f ./devops/catalyst/ --project $projectName
 
       - name: setup helm
         uses: azure/setup-helm@v4
